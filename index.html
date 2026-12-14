@@ -584,7 +584,8 @@ function repData(){
  const roster=D.units.filter(u=>!unitRet(u,to)&&bById(u.buildingId)).sort((a,b)=>(bo.get(a.buildingId)-bo.get(b.buildingId))||String(a.number).localeCompare(String(b.number),"ja",{numeric:true})).map(u=>{
   const ss=act.filter(s=>s.unitId===u.id).sort((a,b)=>(a.role===ROLE_H)-(b.role===ROLE_H)||String(a.moveIn).localeCompare(String(b.moveIn)));
   return{u,b:bById(u.buildingId),tit:ss.filter(s=>s.role!==ROLE_H),hm:ss.filter(s=>s.role===ROLE_H)}});
- return{from,to,ins,outs,roster,occ:occ.length,vac:vacUnits.length,vacRent,vacNoRent};
+ const retUnits=D.units.filter(u=>unitRet(u,to)).map(u=>({u,b:bById(u.buildingId)})).sort((a,b)=>(a.b.returnedOn.localeCompare(b.b.returnedOn))||(bo.get(a.b.id)-bo.get(b.b.id))||String(a.u.number).localeCompare(String(b.u.number),"ja",{numeric:true}));
+ return{from,to,ins,outs,roster,retUnits,occ:occ.length,vac:vacUnits.length,vacRent,vacNoRent};
 }
 const rpCell=p=>p?`${esc(p.nameJa||p.nameRo)}${p.nameJa&&p.nameRo?`<small>${esc(p.nameRo)}</small>`:""}`:`<span class="mut">${t("unknownName")}</span>`;
 const rbCell=b=>b?`${esc(b.name)}${b.namePt?`<small>${esc(b.namePt)}</small>`:""}`:"—";
@@ -636,6 +637,8 @@ const nm=s=>{const p=pById(s.personId);return p?esc(p.nameJa||p.nameRo)+(p.nameJ
   <h3 class="rh rpb">現入居者一覧 / Moradores atuais — lista completa (${R.to})</h3>
   <div class="mut" style="font-size:12px;margin-bottom:6px">${nOcc} / ${R.roster.length} 室入居中 / aptos ocupados</div>
   <div class="rwrap"><table class="rt"><thead><tr>${[["物件","Imóvel"],["号室","Nº"],["契約者","Titular"],["同居人","Coabitantes"],["入居日","Entrada"],["賃料","Aluguel"]].map(x=>`<th>${x[0]}<small>${x[1]}</small></th>`).join("")}</tr></thead><tbody>${rosRows}</tbody></table></div>
+  ${R.retUnits.length?`<h3 class="rh">返却済み物件 / Imóveis devolvidos à imobiliária (${R.retUnits.length}室)</h3>
+  <div class="rwrap"><table class="rt"><thead><tr>${[["返却日","Data de devolução"],["物件","Imóvel"],["号室","Nº"],["賃料","Aluguel"],["","Período"]].map(x=>`<th>${x[0]}<small>${x[1]}</small></th>`).join("")}</tr></thead><tbody>${R.retUnits.map(x=>`<tr><td>${esc(x.b.returnedOn)}</td><td>${rbCell(x.b)}</td><td>${esc(x.u.number||"")}</td><td class="num">${yen(x.u.rent)}</td><td>${x.b.returnedOn>=R.from?"<b>今期 / neste período</b>":""}</td></tr>`).join("")}</tbody></table></div>`:""}
   <p class="mut" style="font-size:11px;margin-top:12px">— = 日付未登録 / data não registrada. 期末 = ${R.to} 終了時点 / fim do período (${R.to}).${R.vacNoRent?` 賃料未登録の空室 ${R.vacNoRent}室 / ${R.vacNoRent} apto(s) vago(s) sem aluguel registrado.`:""}</p></div>`;
  const ch=()=>rReport();
  $("#r_mode").onchange=e=>{REP.mode=e.target.value;ch()};
@@ -652,6 +655,7 @@ function repCSV(R){
  const line=(k,date,s)=>{const u=uById(s.unitId)||{},b=bById(u.buildingId)||{},p=pById(s.personId)||{};
   return[k,date,b.name||"",b.namePt||"",u.number||"",p.nameJa||"",p.nameRo||"",s.role===ROLE_H?"同居人 / Coabitante":"契約者 / Titular",s.moveIn||"",s.moveOut||"",s.moveIn&&s.moveOut?dur(s.moveIn,s.moveOut):"",u.rent||"",s.memo||""]};
  const rows=[...R.ins.map(s=>line("入居 / Entrada",s.moveIn,s)),...R.outs.map(s=>line("退去 / Saída",s.moveOut,s))].sort((a,b)=>a[1].localeCompare(b[1]));
+ R.retUnits.forEach(x=>rows.push(["返却済 / Devolvido",x.b.returnedOn,x.b.name||"",x.b.namePt||"",x.u.number||"","","","","","","",x.u.rent||"",""]));
  R.roster.forEach(x=>{const ss=[...x.tit,...(REP.hm?x.hm:[])];
   if(ss.length)ss.forEach(s=>rows.push(line("現入居者 / Morador atual",R.to,s)));
   else rows.push(["空室 / Vago",R.to,x.b.name||"",x.b.namePt||"",x.u.number||"","","","","","","",x.u.rent||"",""])});
