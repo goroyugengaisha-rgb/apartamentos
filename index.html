@@ -171,8 +171,8 @@ save:["Salvar","保存"],cancel:["Cancelar","キャンセル"],del:["Excluir","�
 saved:["Salvo!","保存しました"],err:["Erro: ","エラー: "],
 confirmDel:["Excluir? Não pode ser desfeito.","削除しますか?元に戻せません。"],
 delGuard:["Não é possível excluir: há histórico registrado.","履歴があるため削除できません。"],
-delGuardB:["Este imóvel tem apartamentos/histórico e não pode ser excluído. Para imóvel devolvido, use ✏️ Editar e preencha a \"Data de devolução\": ele sai da lista e dos totais, mas o histórico fica guardado.","この物件には部屋・履歴があるため削除できません。返却済みの場合は「編集」で返却日を入力してください。一覧と集計から外れ、履歴は保存されます。"],
-retOn:["Data de devolução à imobiliária","不動産会社への返却日"],returned:["Devolvido","返却済"],showRet:["Mostrar devolvidos","返却済も表示"],retHint:["Preencha quando o imóvel for devolvido. Some da tela inicial e dos totais; o histórico continua.","返却すると一覧・集計から外れます。履歴は残ります。"],
+delGuardB:["Este imóvel tem apartamentos/histórico e não pode ser excluído. Para imóvel devolvido, use Cadastro › Editar e preencha a \"Data de devolução\": ele sai da lista e dos totais, mas o histórico fica guardado.","この物件には部屋・履歴があるため削除できません。返却済みの場合は「登録・編集」の「編集」で返却日を入力してください。一覧と集計から外れ、履歴は保存されます。"],
+retOn:["Data de devolução à imobiliária","不動産会社への返却日"],returned:["Devolvido","返却済"],showRet:["Mostrar devolvidos","返却済も表示"],giveBack:["↩️ Devolver imóvel","↩️ 物件を返却"],retHint:["Preencha quando o imóvel for devolvido. Some da tela inicial e dos totais; o histórico continua.","返却すると一覧・集計から外れます。履歴は残ります。"],
 newBuilding:["+ Novo imóvel","+ 物件を追加"],newUnits:["+ Apartamentos","+ 部屋を追加"],
 bName:["Nome do imóvel (japonês)","物件名(日本語)"],bNamePt:["Nome em romaji","ローマ字名"],
 addressRo:["Endereço em romaji","住所(ローマ字)"],
@@ -706,9 +706,10 @@ function formUnit(id){
   ${fld("f_notes",t("memo"),u.notes)}
   ${photoFld("f_fp",t("floorPlan"),1)}${photoFld("f_ph",t("extraPhotos"),5)}${btns(true)}`);
  bindPhoto("f_fp",u.floorPlan,1);bindPhoto("f_ph",u.photos,5);$("#no").onclick=closeModal;
- $("#dl").onclick=async()=>{
-  if(D.stays.some(s=>s.unitId===u.id)||D.inspections.some(i=>i.unitId===u.id))return alert(t("delGuard"));
-  if(confirm(t("confirmDel"))){await Store.remove("units",u.id);closeModal();await reload();nav("b/"+u.buildingId)}};
+ const hasHist=D.stays.some(s=>s.unitId===u.id)||D.inspections.some(i=>i.unitId===u.id);
+ $("#dl").className="btn";$("#dl").textContent=t("giveBack");
+ $("#dl").onclick=()=>{closeModal();formBld(u.buildingId);setTimeout(()=>{const r=$("#f_ret");if(r){r.scrollIntoView({block:"center"});r.focus()}},50)};
+ if(!hasHist){const x=document.createElement("button");x.className="btn red";x.textContent=t("del");x.onclick=async()=>{if(confirm(t("confirmDel"))){await Store.remove("units",u.id);closeModal();await reload();nav("b/"+u.buildingId)}};$("#dl").after(x)}
  $("#ok").onclick=()=>guarded(async()=>{
   const row={...u,number:$("#f_no").value.trim(),rent:+$("#f_rent").value||"",layout:$("#f_lay").value.trim(),area:$("#f_area").value,contractStart:$("#f_cs").value,notes:$("#f_notes").value,
    floorPlan:(await finalizePhotos("f_fp","floorplan"))[0]||"",photos:await finalizePhotos("f_ph","photos")};
